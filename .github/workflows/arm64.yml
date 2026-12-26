@@ -1,0 +1,21 @@
+name: Steam Frame ARM64
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 -m venv .venv
+          .venv/bin/pip install ziglang==0.14.1
+          echo "ZIG=$(find "$PWD/.venv" -type f -name zig | head -1)" >> "$GITHUB_ENV"
+      - run: |
+          bash -n menu.sh
+          python3 build.py --test
+          python3 build.py
+          file build/uvc2cymple
+          build/uvc2cymple --self-test
+          build/uvc2cymple --help
+          sha256sum build/uvc2cymple
