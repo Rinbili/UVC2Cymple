@@ -8,7 +8,7 @@ if [[ $(uname -m) != aarch64 ]]; then echo "This build requires Linux ARM64."; e
 unit=uvc2cymple.service
 dir="$HOME/.config/systemd/user"
 while true; do
-  printf '\nUVC2Cymple 1.0.0 · Steam Frame\n1  List USB cameras / 列出相机\n2  Local 5s test / 仅本机试拍\n3  Start in background / 后台启动嘴捕\n4  Status / 查看日志\n5  Stop / 停止发送\n6  Foreground stream / 前台运行 (Ctrl+C)\n7  USB access / 临时授权指定相机\n0  Exit menu / 退出菜单，后台继续运行\n'
+  printf '\nUVC2Cymple 1.1.0-rc1 · Steam Frame\n1  List USB cameras / 列出相机\n2  Local 5s test / 仅本机试拍\n3  Start in background / 后台启动嘴捕\n4  Status / 查看日志\n5  Stop / 停止发送\n6  Foreground stream / 前台运行 (Ctrl+C)\n7  USB access / 临时授权指定相机\n0  Exit menu / 退出菜单，后台继续运行\n'
   read -rp "> " action || exit 0
   case "$action" in
     0) exit 0 ;;

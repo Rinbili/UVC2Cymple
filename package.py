@@ -22,7 +22,7 @@ def read(path):
 def checksum(data, name):
     return hashlib.sha256(data).hexdigest() + "  " + name + "\n"
 
-name = "UVC2Cymple-1.0.0-SteamFrame-arm64.zip"
+name = "UVC2Cymple-1.1.0-rc1-SteamFrame-arm64.zip"
 with zipfile.ZipFile(dist / name, "w", zipfile.ZIP_DEFLATED) as z:
     def add(path, data):
         info = zipfile.ZipInfo("UVC2Cymple/" + path)
@@ -38,6 +38,9 @@ with zipfile.ZipFile(dist / name, "w", zipfile.ZIP_DEFLATED) as z:
     for f in ["build.py", "package.py", "main.c", "mouth.h", "test.c", "README.md",
               "menu.sh", "SteamFrame.ps1", "SteamFrame.cmd"]:
         add("source/" + f,read(f))
+    for f in sorted(Path("setup").iterdir()):
+        if f.suffix in {".cs", ".manifest", ".sh", ".md", ".py", ".png"}:
+            add("source/" + f.as_posix(), f.read_bytes() if f.suffix == ".png" else read(f))
     for f in ["libusb.tgz","libuvc.tgz","stb_image_write.h"]:
         add("source/.deps/" + f, Path(".deps",f).read_bytes())
     add("licenses/libusb-LGPL-2.1.txt", read(".deps/libusb/COPYING"))

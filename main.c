@@ -182,6 +182,7 @@ static int capture(uvc_stream_handle_t *stream,Network *net,int probe) {
         int rc=uvc_stream_get_frame(stream,&f,100000);
         if(rc<0 && rc!=UVC_ERROR_TIMEOUT) {uvc_perror(rc,"USB read"); return 1;}
         int connected=!probe && ready(net);
+        if (!probe && !connected) return 2;  // release the USB interface while idle
         if(f && f->data && f->data_bytes) {
             got++;
             last=ms();
@@ -237,7 +238,7 @@ static void show_modes(uvc_device_handle_t *cam) {
     }
 }
 static int usage(int rc) {
-    puts("UVC2Cymple 1.0.0 | Steam Frame | single mouth camera\n"
+    puts("UVC2Cymple 1.1.0-rc1 | Steam Frame | single mouth camera\n"
          "  --list             List UVC devices only\n"
          "  --modes            Show supported resolutions and FPS\n"
          "  --self-test        Synthetic UDP loopback only\n"
@@ -283,23 +284,40 @@ int main(int argc,char **argv) {
     signal(SIGTERM,stop);
     Network net={.tx=-1,.rx=-1};
     if(!opt.list && !opt.probe && !modes && network_start(&net,opt.pc)<0) {perror("Network");return 1;}
-    uvc_context_t *ctx=NULL;
-    uvc_device_handle_t *cam=NULL;
-    uvc_stream_handle_t *stream=NULL;
-    int rc=uvc_init(&ctx,NULL);
-    if(rc<0) {uvc_perror(rc,"USB init");return 1;}
-    rc=choose(ctx,&opt,&cam);
-    if(!rc && cam) {
-        if(modes) show_modes(cam);
-        else {
-            rc=open_stream(cam,&opt,&stream);
-            if(!rc) rc=capture(stream,&net,opt.probe);
+    // A background installation may precede Wi-Fi or camera attachment.
+    // Never reserve the camera while waiting for a PC heartbeat.
+    for (;;) {
+        if (!opt.list && !opt.probe && !modes && !opt.pc) {
+            long long joined=ms();
+            while (!stopping && !ready(&net)) {
+                if (ms()-joined>15000) {
+                    close(net.rx); close(net.tx);
+                    if(network_start(&net,NULL)<0) {perror("Network");return 1;}
+                    joined=ms();
+                }
+                usleep(100000);
+            }
+            if(stopping) return 0;
         }
+        uvc_context_t *ctx=NULL;
+        uvc_device_handle_t *cam=NULL;
+        uvc_stream_handle_t *stream=NULL;
+        int rc=uvc_init(&ctx,NULL);
+        if(rc<0) {uvc_perror(rc,"USB init");return 1;}
+        rc=choose(ctx,&opt,&cam);
+        if(!rc && cam) {
+            if(modes) show_modes(cam);
+            else {
+                rc=open_stream(cam,&opt,&stream);
+                if(!rc) rc=capture(stream,&net,opt.probe);
+            }
+        }
+        if(stream) uvc_stream_close(stream);
+        if(cam) uvc_close(cam);
+        uvc_exit(ctx);
+        if (rc==2 && !stopping) continue;
+        if(net.rx>=0) close(net.rx);
+        if(net.tx>=0) close(net.tx);
+        return rc;
     }
-    if(stream) uvc_stream_close(stream);
-    if(cam) uvc_close(cam);
-    uvc_exit(ctx);
-    if(net.rx>=0) close(net.rx);
-    if(net.tx>=0) close(net.tx);
-    return rc;
 }

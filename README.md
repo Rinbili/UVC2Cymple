@@ -1,10 +1,24 @@
 # UVC2Cymple · Steam Frame 单目嘴捕
 
-Steam Frame / SteamOS ARM64 原生工具。把一只 USB UVC 摄像头接到头显，用 Wi-Fi 把 JPEG 直接发送给 Windows 上的 Cymple。适用于支持 UVC 的 GC0308 USB 模组。单独的 GC0308 传感器需要 USB 主控，JST 4 针插座的线序请核对模组资料。
+将 USB UVC 摄像头连接到 Steam Frame，由头显上的 SteamOS ARM64 服务把嘴部图像直接发送给 Windows 上的 Cymple。适用于带 USB 主控、支持 UVC 的 GC0308 等摄像头模组。项目只处理外接单目嘴捕，不接管头显眼追。
 
-**[下载安装包](https://github.com/Rinbili/UVC2Cymple/releases/latest)**，选择 `UVC2Cymple-1.0.0-SteamFrame-arm64.zip`。这是命令行和后台服务版本，首次发布尚未在具体头显及摄像头上验证。支持离线试拍。没有图形预览、眼追或固件升级功能。
+**[下载 Windows x64 安装助手 · 1.1.0 RC1](https://github.com/Rinbili/UVC2Cymple/releases/download/v1.1.0-rc1/UVC2CympleSetup-1.1.0-rc1.exe)** · [版本说明与校验文件](https://github.com/Rinbili/UVC2Cymple/releases/tag/v1.1.0-rc1) · [稳定版](https://github.com/Rinbili/UVC2Cymple/releases/latest)
 
-## 从 Windows 使用
+## 通过 USB 安装
+
+1. 在头显「Steam 设置 → 系统」启用开发者模式。用后部 USB-C 接口和数据线连接电脑。
+2. 在 Windows 打开安装助手，确认目标头显。单相机、单接收端环境下可保留默认设置。点击「安装并启动」。
+3. 接入 UVC 相机，确保头显与电脑处于同一可信局域网。在 Cymple 中开启单目嘴捕并查看画面。
+
+安装助手内置 ADB，无需配置 SSH。勾选「登录头显时自动启动」会启用 systemd 用户服务。自动发现模式在收到 PC 心跳后开始采集，心跳超时后释放相机。固定 IP 模式不受心跳控制。
+
+[安装、更新、权限管理和卸载](setup/使用说明.md)
+
+![UVC2Cymple 安装助手](setup/preview.png)
+
+## 通过 SSH 安装（可选）
+
+如需手动部署，请从 [1.1.0 RC1 发布页](https://github.com/Rinbili/UVC2Cymple/releases/tag/v1.1.0-rc1) 下载 `UVC2Cymple-1.1.0-rc1-SteamFrame-arm64.zip`。两种方式使用相同的服务名和程序目录。SSH 菜单会重写服务配置，使用图形安装助手后请通过同一工具维护。
 
 1. 阅读 [Valve 的 Steam Frame 调试说明](https://partner.steamgames.com/doc/steamhardware/steamframe/debugging?l=english)。在头显开启开发者模式并设置用户密码，确认 SSH 可用。电脑和头显接入同一可信局域网。电脑端打开 Cymple 的单目嘴捕，停止其他嘴捕发送器。
 2. **完整解压**安装包。在 Windows 双击 `SteamFrame.cmd`，输入头显的 IPv4，选 1 传输并打开菜单。需要 Windows OpenSSH 客户端。首次连接请核实 SSH 主机指纹。传输与登录可能分别要求输入密码，输入时终端不显示字符。脚本只通过 SSH/SCP 操作指定的头显，不保存密码。以后选 2 打开已安装的菜单即可。
@@ -47,7 +61,7 @@ chmod +x uvc2cymple
 
 ## 协议与隐私
 
-与 [Project Cymple](https://github.com/Dominocs/Project_Cymple/tree/main/esp%E6%BA%90%E4%BB%A3%E7%A0%81/src) 的 V2 嘴捕报文互通。固定地址模式直接发送。自动模式监听 `239.255.0.100:23302`，选择从 UDP 23303 发出 4 字节全零心跳的第一个私网地址，5 秒未续期停止发送并等待重新发现。每个 UDP 包为 12 字节小端头加最多 1400 字节 JPEG 分片，类型 5，设备标志 2。**协议无加密和身份验证**。不要在公共网络上使用。正常工作不写入视频文件，不提供 HTTP 服务。
+与 [Project Cymple](https://github.com/Dominocs/Project_Cymple/tree/main/esp%E6%BA%90%E4%BB%A3%E7%A0%81/src) 的 V2 嘴捕报文互通。固定地址模式直接发送。自动模式监听 `239.255.0.100:23302`，选择从 UDP 23303 发出 4 字节全零心跳的第一个私网地址，5 秒未续期后释放相机并等待重新发现。每个 UDP 包为 12 字节小端头加最多 1400 字节 JPEG 分片，类型 5，设备标志 2。**协议无加密和身份验证**。不要在公共网络上使用。正常工作不写入视频文件，不提供 HTTP 服务。
 
 ## 重新编译
 
@@ -59,4 +73,4 @@ python build.py
 python package.py
 ```
 
-构建时按 SHA-256 校验依赖。目标为 Linux AArch64 musl 静态可执行文件。发行包包含本程序源码、依赖源文件与构建脚本。可在 source/.deps 下解开依赖并修改后重新链接。libusb 1.0.29 使用 LGPL-2.1 或后续版本，libuvc 0.0.9 使用 BSD，stb_image_write 使用 MIT，musl 见 musl-COPYRIGHT。项目独立实现，未获 Valve 或 Cymple 官方认证。
+构建时按 SHA-256 校验依赖。目标为 Linux AArch64 musl 静态可执行文件。ARM64 ZIP 包包含本程序源码、依赖源文件与构建脚本。可在 source/.deps 下解开依赖并修改后重新链接。libusb 1.0.29 使用 LGPL-2.1 或后续版本，libuvc 0.0.9 使用 BSD，stb_image_write 使用 MIT，musl 见 musl-COPYRIGHT。项目独立实现，未获 Valve 或 Cymple 官方认证。
